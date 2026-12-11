@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas advent calendar</title>
+<meta name="claude:search" content="A digital advent calendar with fifteen doors, one for each day from 11 to 25 December. Each door unlocks on its date and opens to a small handmade gift: a love note, coupon, riddle, photo or link. Dark winter-night look with falling snow. Also known as a Christmas countdown or online advent calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,800;1,500;1,800;1,900&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: a winter evening. Quiet blue-black sky, falling snow, and doors that swing open onto warm window light. Doors are the one bold thing. */
+:root{--sky:#0d202c;--sky-2:#17364a;--snow:#eef4f6;--mist:#a3bac6;--glow:#f2b84b;--berry:#b52a43;--pine:#1e5e4a;--frost:#d3e3ea;--ink:#0d202c;--display:"Alegreya",Georgia,serif;--body:"Alegreya Sans",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--sky)}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--sky),#143142 130%);color:var(--snow);font:400 1.0625rem/1.5 var(--body)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<style>
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:46rem;margin:0 auto;padding:2.5rem 1rem 3rem}
+.eyebrow{margin:0 0 .75rem;color:var(--glow);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.875rem}
+h1{margin:0;font:800 clamp(2.5rem,10vw,4.25rem)/1 var(--display);text-wrap:balance}
+h1 em{font-weight:900;color:var(--glow)}
+.from{margin:1rem 0 0;color:var(--mist);font-size:1.125rem}
+.status{margin:.35rem 0 0;color:var(--snow);font-weight:500}
+</style>
+<main class="wrap">
+  <div class="peek" id="peek" hidden></div>
+  <header>
+    <p class="eyebrow" id="range"></p>
+    <h1>A door a day until <em>Christmas</em></h1>
+    <p class="from" id="from"></p>
+    <p class="status" id="status" role="status"></p>
+  </header>
+
+  <style>
+  .doors{list-style:none;margin:2rem 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media (min-width:620px){.doors{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}}
+  .door{position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;border:0;background:none;perspective:700px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .door[data-c="0"]{--c:var(--berry);--t:var(--snow);--k:var(--glow)}
+  .door[data-c="1"],.door[data-c="3"]{--c:var(--pine);--t:var(--snow);--k:var(--glow)}
+  .door[data-c="2"]{--c:var(--frost);--t:var(--ink);--k:var(--berry)}
+  .door[data-c="4"]{--c:var(--glow);--t:#3b2204;--k:#3b2204}
+  .inside{position:absolute;inset:0;display:grid;place-items:center;border-radius:10px;color:#4a2606;background:radial-gradient(circle at 50% 55%,#ffe3a0 0,#f2b84b 40%,#b06a20 100%);box-shadow:inset 0 0 18px rgba(0,0,0,.4)}
+  .inside svg{width:38%;height:auto}
+  .leaf{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;border-radius:10px;background:var(--c);color:var(--t);box-shadow:0 6px 14px rgba(0,0,0,.3);transform-origin:left center;backface-visibility:hidden;transition:transform .8s cubic-bezier(.35,.1,.2,1)}
+  .leaf::before{content:"";position:absolute;inset:8px;border:1.5px solid currentColor;border-radius:6px;opacity:.35}
+  .num{font:900 italic clamp(2.1rem,10.5vw,3.2rem)/1 var(--display)}
+  .when{display:flex;align-items:center;gap:.25rem;font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .when svg{width:1.1rem;height:1.1rem}
+  .knob{position:absolute;right:11px;top:50%;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+  .door.open .leaf{transform:rotateY(112deg)}
+  .door.locked .leaf{filter:brightness(.6) saturate(.7)}
+  .door.locked{cursor:default}
+  .door.today:not(.open)::after{content:"";position:absolute;inset:-5px;border:2px solid var(--glow);border-radius:14px;pointer-events:none;animation:pulse 2.2s ease-in-out infinite}
+  .door.shake{animation:shake .35s}
+  @keyframes pulse{0%,100%{opacity:.2}50%{opacity:1}}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .foot{margin:2rem 0 0;color:var(--mist);font-size:.9375rem;text-align:center}
+  </style>
+  <ol class="doors" id="doors"></ol>
+  <p class="foot" id="foot"></p>
+</main>
+
+<style>
+dialog{width:min(30rem,calc(100% - 2rem));max-height:min(88vh,44rem);margin:auto;padding:0;overflow:auto;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:var(--sky-2);color:var(--snow);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+dialog::backdrop{background:rgba(4,12,18,.74)}
+dialog[open]{animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.sheet{position:relative;padding:1.75rem 1.5rem 1.5rem}
+.close{position:absolute;top:.5rem;right:.5rem;width:44px;height:44px;border:0;border-radius:50%;background:transparent;font-size:1.75rem;line-height:1;cursor:pointer;color:var(--mist)}
+.close:hover{background:rgba(255,255,255,.08);color:var(--snow)}
+.g-day{margin:0 2.5rem .35rem 0;color:var(--glow);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.8125rem}
+#g-title{margin:0 2rem 1rem 0;font:800 clamp(1.9rem,7vw,2.4rem)/1.08 var(--display);text-wrap:balance}
+#g-body p{margin:0 0 1rem;font:500 1.3rem/1.5 var(--display);white-space:pre-line}
+#g-body .sign{margin-top:1.25rem;font-style:italic;color:var(--glow)}
+.q{font-weight:800!important}
+.answer{color:var(--glow);font-style:italic;font-weight:800!important;font-size:1.45rem!important}
+.btn{display:inline-block;padding:.7rem 1.2rem;border:0;border-radius:999px;background:var(--glow);color:#3b2204;font-weight:700;text-decoration:none;cursor:pointer}
+.ticket{display:grid;grid-template-columns:1fr auto;margin:1.25rem 0 1rem;border-radius:12px;background:var(--glow);color:#3b2204}
+.t-main{padding:1.1rem 1.2rem}
+.t-kicker{margin:0;font:700 .8125rem var(--body)!important;letter-spacing:.1em;text-transform:uppercase}
+#g-body .t-what{margin:.3rem 0 0;font:800 1.55rem/1.15 var(--display)}
+.t-stub{position:relative;display:grid;align-content:center;gap:.15rem;min-width:6.5rem;padding:1rem;border-left:2px dashed rgba(59,34,4,.45);text-align:center}
+.t-stub::before,.t-stub::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--sky-2)}
+.t-stub::before{top:-8px}.t-stub::after{bottom:-8px}
+.t-stub span{font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.t-stub strong{font:800 1.05rem/1.2 var(--display)}
+.polaroid{margin:1rem 0 1.25rem;padding:.7rem .7rem 1rem;background:var(--snow);color:var(--ink);border-radius:4px;transform:rotate(-1.2deg);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.polaroid img{display:block;width:100%;border-radius:2px}
+.ph{display:grid;place-items:center;gap:.4rem;aspect-ratio:4/3;padding:1rem;background:#dfe9ee;border:2px dashed rgba(13,32,44,.3);color:#44606f;text-align:center;font-size:.9375rem}
+.ph svg{width:2.5rem;height:2.5rem}
+.polaroid figcaption{margin-top:.75rem;font:italic 500 1.2rem/1.3 var(--display);text-align:center}
+.sample{display:inline-block;margin:.5rem 0 0;padding:.25rem .7rem;border:1px dashed var(--mist);border-radius:999px;color:var(--mist);font-size:.8125rem}
+.toast{position:fixed;left:50%;bottom:1.5rem;z-index:5;max-width:calc(100% - 2rem);padding:.7rem 1.1rem;border-radius:999px;background:var(--snow);color:var(--ink);font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;visibility:hidden;transform:translate(-50%,1rem);transition:transform .3s,opacity .3s,visibility .3s}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.peek{margin:0 0 1.25rem;padding:.4rem .9rem;border-radius:12px;background:var(--glow);color:#3b2204;font-size:.8125rem;font-weight:700}
+.peek[hidden]{display:none}
+</style>
+<dialog id="gift" aria-labelledby="g-title">
+  <div class="sheet">
+    <button class="close" id="close" type="button" aria-label="Close">&times;</button>
+    <p class="g-day" id="g-day"></p>
+    <h2 id="g-title"></h2>
+    <div id="g-body"></div>
+    <span class="sample" id="g-sample" hidden></span>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- Everything you edit lives here ---------- */
+const CONFIG = {
+  to: "my love",            // her name
+  from: "Daniel",           // your name
+  start: "2026-12-11",      // first door; one door per day after this
+  locale: "en-GB"
+};
+
+const T = {
+  forLine: (to, from) => "For " + to + ", made by " + from,
+  locked: (d) => "This door opens on " + d + ".",
+  today: "Today", open: "Open",
+  progress: (n, total) => n + " of " + total + " doors opened",
+  daysLeft: (n) => n === 0 ? "Merry Christmas" : n === 1 ? "1 day to Christmas" : n + " days to Christmas",
+  foot: "Each door unlocks at midnight on its day. Once it is open, it stays open.",
+  sign: (from) => "— " + from,
+  couponKicker: "This coupon is good for",
+  couponValid: "Valid",
+  showAnswer: "Show the answer",
+  photoHere: "Your photo goes here",
+  sample: "Placeholder gift. Replace before sending.",
+  peek: "Sender preview: every door is unlocked and nothing is saved."
+};
+
+/* One entry per door, in order. Types: note, coupon, riddle, photo, link.
+   sample:true shows the "placeholder" label; remove it from real gifts. */
+const GIFTS = [
+  {type:"note", title:"Door one", sample:true,
+   text:"Every day from now until Christmas there is a door to open, and everything behind them was made by me, for you.\n\nA door stays open once its day has come, so nothing is ever missed."},
+  {type:"coupon", title:"Movie night", sample:true, what:"One movie night, you choose the movie", valid:"Any evening", fine:"Show me this door and I will bring the snacks."},
+  {type:"riddle", title:"A small riddle", sample:true, q:"What has hands but can't hold you?", a:"A clock. Which is why I would rather be with you."},
+  {type:"photo", title:"Us", sample:true, image:"", caption:"A photo of the two of you goes here"},
+  {type:"note", title:"Reason number one", sample:true,
+   text:"You make ordinary days feel like they were planned.\n\nThere are more reasons. This is the first one."},
+  {type:"coupon", title:"Breakfast in bed", sample:true, what:"Breakfast in bed, delivered by me", valid:"One weekend morning", fine:"Tell me the night before and I will set an alarm."},
+  {type:"link", title:"A song for today", sample:true, text:"This one has a song in it. Headphones help.", url:"https://example.com", label:"Play it"},
+  {type:"note", title:"A short list", sample:true,
+   text:"Things I like about you.\n\nHow you notice small things.\nHow you stay calm when I am not.\nHow home feels better when you are in it."},
+  {type:"coupon", title:"One long hug", sample:true, what:"One very long hug", valid:"Whenever you ask", fine:"No time limit. I will not let go first."},
+  {type:"riddle", title:"Another riddle", sample:true, q:"I am full of wishes and covered in lights, and every year I come inside. What am I?", a:"A Christmas tree."},
+  {type:"note", title:"Winter", sample:true,
+   text:"It is cold outside and I do not mind, because it means scarves, hot chocolate and walking close.\n\nThis is my favorite time of year, and this year it is because of you."},
+  {type:"coupon", title:"A letter", sample:true, what:"A handwritten letter, just for you", valid:"Delivered by hand", fine:"Pen, paper and no spelling mistakes. I promise nothing about the last part."},
+  {type:"photo", title:"Another one", sample:true, image:"", caption:"Another photo of the two of you"},
+  {type:"note", title:"Almost", sample:true,
+   text:"Tomorrow is Christmas. One more door, and it is the biggest one.\n\nTonight, whatever you are doing, I am thinking of you."},
+  {type:"note", title:"Merry Christmas", sample:true, finale:true,
+   text:"You made it to the last door. Thank you for opening all of them.\n\nWhatever is under the tree, this was my favorite part to make. I love you."}
+];
+/* ---------- End of the editable part ---------- */
+
+const $ = (s) => document.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ICON = {
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  coupon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7z"/></svg>',
+  riddle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8"/><circle cx="12" cy="16.7" r=".6" fill="currentColor"/></svg>',
+  photo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+};
+
+const [Y, M, D] = CONFIG.start.split("-").map(Number);
+const doorDate = (i) => new Date(Y, M - 1, D + i);
+const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const fmtLong = (d) => new Intl.DateTimeFormat(CONFIG.locale, {weekday:"long", day:"numeric", month:"long"}).format(d);
+const fmtShort = (d) => new Intl.DateTimeFormat(CONFIG.locale, {day:"numeric", month:"long"}).format(d);
+const isPeek = () => location.hash === "#peek";
+const unlocked = (i) => isPeek() || doorDate(i) <= startOfToday();
+
+const KEY = "advent-" + Y + "-" + CONFIG.start;
+const temp = new Set();
+function loadSaved(){ try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { return new Set(); } }
+function save(set){ try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch (e) {} }
+const isOpen = (i) => loadSaved().has(i) || temp.has(i);
+
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* header */
+const last = doorDate(GIFTS.length - 1);
+$("#range").textContent = doorDate(0).getDate() + " – " + fmtShort(last);
+$("#from").textContent = T.forLine(CONFIG.to, CONFIG.from);
+$("#foot").textContent = T.foot;
+
+/* doors */
+const grid = $("#doors");
+const doors = GIFTS.map((g, i) => {
+  const li = el("li");
+  const b = el("button", "door");
+  b.type = "button";
+  b.dataset.c = g.finale ? "4" : String(i % 4);
+  b.innerHTML = '<span class="inside">' + ICON[g.type] + '</span>' +
+    '<span class="leaf"><span class="num">' + doorDate(i).getDate() + '</span><span class="when"></span><span class="knob"></span></span>';
+  b.addEventListener("click", () => onDoor(i, b));
+  li.append(b); grid.append(li);
+  return b;
+});
+
+function refresh(){
+  const today = startOfToday().getTime();
+  const saved = loadSaved();
+  let opened = 0;
+  doors.forEach((b, i) => {
+    const d = doorDate(i), n = d.getDate();
+    const open = saved.has(i) || temp.has(i);
+    const lockedNow = !unlocked(i);
+    const isToday = d.getTime() === today;
+    if (open) opened++;
+    b.classList.toggle("open", open);
+    b.classList.toggle("locked", lockedNow);
+    b.classList.toggle("today", isToday && !lockedNow);
+    const when = b.querySelector(".when");
+    when.innerHTML = lockedNow ? ICON.lock : "";
+    if (!lockedNow) when.textContent = isToday ? T.today : T.open;
+    b.setAttribute("aria-label", "Door " + n + ", " + (lockedNow ? "locked until " + fmtLong(d) : open ? "opened, show gift again" : (isToday ? "today, " : "") + "ready to open"));
+    b.setAttribute("aria-disabled", lockedNow ? "true" : "false");
+  });
+  const left = Math.round((last - startOfToday()) / 86400000);
+  $("#status").textContent = T.progress(opened, GIFTS.length) + (left >= 0 ? "  ·  " + T.daysLeft(left) : "");
+  $("#peek").hidden = !isPeek();
+  $("#peek").textContent = T.peek;
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+function onDoor(i, b){
+  if (!unlocked(i)) {
+    toast(T.locked(fmtLong(doorDate(i))));
+    b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    return;
+  }
+  if (isOpen(i)) { showGift(i); return; }
+  if (isPeek()) temp.add(i); else { const s = loadSaved(); s.add(i); save(s); }
+  refresh();
+  setTimeout(() => showGift(i), reduce ? 0 : 700);
+}
+
+/* gift sheet */
+const dlg = $("#gift");
+function showGift(i){
+  const g = GIFTS[i], body = $("#g-body");
+  $("#g-day").textContent = fmtLong(doorDate(i));
+  $("#g-title").textContent = g.title;
+  body.replaceChildren();
+  if (g.type === "note") {
+    g.text.split("\n\n").forEach((t) => body.append(el("p", "", t)));
+    body.append(el("p", "sign", g.sign || T.sign(CONFIG.from)));
+  } else if (g.type === "coupon") {
+    const t = el("div", "ticket");
+    const main = el("div", "t-main");
+    main.append(el("p", "t-kicker", T.couponKicker), el("p", "t-what", g.what));
+    const stub = el("div", "t-stub");
+    stub.append(el("span", "", T.couponValid), el("strong", "", g.valid));
+    t.append(main, stub);
+    body.append(t, el("p", "", g.fine));
+  } else if (g.type === "riddle") {
+    body.append(el("p", "q", g.q));
+    const ans = el("p", "answer", g.a); ans.hidden = true;
+    const btn = el("button", "btn", T.showAnswer); btn.type = "button";
+    btn.addEventListener("click", () => { ans.hidden = false; btn.hidden = true; });
+    body.append(btn, ans);
+  } else if (g.type === "photo") {
+    const fig = el("figure", "polaroid"); fig.style.marginInline = "0";
+    const ph = () => { const p = el("div", "ph"); p.innerHTML = ICON.photo; p.append(el("span", "", T.photoHere)); return p; };
+    if (g.image) {
+      const img = new Image(); img.alt = g.caption || ""; img.src = g.image;
+      img.addEventListener("error", () => img.replaceWith(ph()));
+      fig.append(img);
+    } else fig.append(ph());
+    fig.append(el("figcaption", "", g.caption || ""));
+    body.append(fig);
+  } else if (g.type === "link") {
+    body.append(el("p", "", g.text));
+    const a = el("a", "btn", g.label || "Open");
+    a.href = g.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    body.append(a);
+  }
+  const s = $("#g-sample"); s.hidden = !g.sample; s.textContent = T.sample;
+  if (!dlg.open) dlg.showModal();
+}
+$("#close").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+refresh();
+addEventListener("hashchange", refresh);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+/* snow */
+(function(){
+  const cv = $("#snow"), cx = cv.getContext("2d");
+  let W = 0, H = 0, flakes = [];
+  function size(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = W < 600 ? 45 : 85;
+    flakes = Array.from({length: count}, () => ({x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.4, v: 0.25 + Math.random() * 0.7, p: Math.random() * 6.28}));
+  }
+  function draw(t){
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = "rgba(238,244,246,.6)";
+    for (const f of flakes) {
+      if (!reduce) { f.y += f.v; f.x += Math.sin(t / 1800 + f.p) * 0.25; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } }
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.2832); cx.fill();
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  size(); addEventListener("resize", size);
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
