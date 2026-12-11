@@ -56,6 +56,7 @@ h1 em{font-weight:900;color:var(--glow)}
   .when svg{width:1.1rem;height:1.1rem}
   .knob{position:absolute;right:11px;top:50%;width:9px;height:9px;border-radius:50%;background:var(--k);box-shadow:0 0 0 2px rgba(0,0,0,.25)}
   .door.open .leaf{transform:rotateY(112deg)}
+  .door.seen:not(.open) .leaf{filter:saturate(.6) brightness(.85)}
   .door.locked .leaf{filter:brightness(.6) saturate(.7)}
   .door.locked{cursor:default}
   .door.today:not(.open)::after{content:"";position:absolute;inset:-5px;border:2px solid var(--glow);border-radius:14px;pointer-events:none;animation:pulse 2.2s ease-in-out infinite}
@@ -126,7 +127,7 @@ const CONFIG = {
 const T = {
   forLine: (to, from) => "For " + to + ", made by " + from,
   locked: (d) => "This door opens on " + d + ".",
-  today: "Today", open: "Open",
+  today: "Today", open: "Open", opened: "Opened",
   progress: (n, total) => n + " of " + total + " doors opened",
   daysLeft: (n) => n === 0 ? "Merry Christmas" : n === 1 ? "1 day to Christmas" : n + " days to Christmas",
   foot: "Each door unlocks at midnight on its day. Once it is open, it stays open.",
@@ -192,6 +193,7 @@ const unlocked = (i) => isPeek() || doorDate(i) <= startOfToday();
 
 const KEY = "advent-" + Y + "-" + CONFIG.start;
 const temp = new Set();
+let showing = -1;
 function loadSaved(){ try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { return new Set(); } }
 function save(set){ try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch (e) {} }
 const isOpen = (i) => loadSaved().has(i) || temp.has(i);
@@ -228,12 +230,13 @@ function refresh(){
     const lockedNow = !unlocked(i);
     const isToday = d.getTime() === today;
     if (open) opened++;
-    b.classList.toggle("open", open);
+    b.classList.toggle("open", showing === i);
+    b.classList.toggle("seen", open);
     b.classList.toggle("locked", lockedNow);
     b.classList.toggle("today", isToday && !lockedNow);
     const when = b.querySelector(".when");
     when.innerHTML = lockedNow ? ICON.lock : "";
-    if (!lockedNow) when.textContent = isToday ? T.today : T.open;
+    if (!lockedNow) when.textContent = open ? T.opened : isToday ? T.today : T.open;
     b.setAttribute("aria-label", "Door " + n + ", " + (lockedNow ? "locked until " + fmtLong(d) : open ? "opened, show gift again" : (isToday ? "today, " : "") + "ready to open"));
     b.setAttribute("aria-disabled", lockedNow ? "true" : "false");
   });
@@ -255,8 +258,10 @@ function onDoor(i, b){
     b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
     return;
   }
-  if (isOpen(i)) { showGift(i); return; }
-  if (isPeek()) temp.add(i); else { const s = loadSaved(); s.add(i); save(s); }
+  if (!isOpen(i)) {
+    if (isPeek()) temp.add(i); else { const s = loadSaved(); s.add(i); save(s); }
+  }
+  showing = i;
   refresh();
   setTimeout(() => showGift(i), reduce ? 0 : 700);
 }
@@ -306,6 +311,7 @@ function showGift(i){
 }
 $("#close").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener("close", () => { showing = -1; refresh(); });
 
 refresh();
 addEventListener("hashchange", refresh);
